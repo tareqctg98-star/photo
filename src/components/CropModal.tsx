@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
   Check,
@@ -8,32 +8,35 @@ import {
   ZoomIn,
   ZoomOut,
   Maximize2,
-  Download,
   Crop as CropIcon,
   Sparkles
 } from 'lucide-react';
 import type { ThemeMode } from '../types';
 
+export type AspectPreset = 'free' | '1:1' | 'passport' | 'sign' | 'nid' | '4:3' | '16:9';
+
 interface CropModalProps {
   isOpen: boolean;
   imageSrc: string;
   theme: ThemeMode;
-  autoDownloadOnCut: boolean;
-  onAutoDownloadChange: (val: boolean) => void;
+  autoDownloadOnCut?: boolean;
+  onAutoDownloadChange?: (val: boolean) => void;
   onClose: () => void;
   onCropComplete: (croppedDataUrl: string) => void;
+  initialAspect?: AspectPreset;
+  title?: string;
 }
-
-type AspectPreset = 'free' | '1:1' | 'passport' | 'sign' | '4:3' | '16:9';
 
 export const CropModal: React.FC<CropModalProps> = ({
   isOpen,
   imageSrc,
   theme,
-  autoDownloadOnCut,
+  autoDownloadOnCut = false,
   onAutoDownloadChange,
   onClose,
   onCropComplete,
+  initialAspect = '1:1',
+  title = 'ছবি কাটিং ও ক্রপ টুল',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -43,7 +46,7 @@ export const CropModal: React.FC<CropModalProps> = ({
   const [rotation, setRotation] = useState<number>(0);
   const [flipH, setFlipH] = useState<boolean>(false);
   const [zoom, setZoom] = useState<number>(1);
-  const [aspect, setAspect] = useState<AspectPreset>('1:1');
+  const [aspect, setAspect] = useState<AspectPreset>(initialAspect);
 
   // Crop rectangle in normalized 0-1 coordinates relative to displayed canvas
   const [cropRect, setCropRect] = useState<{ x: number; y: number; w: number; h: number }>({
@@ -68,11 +71,11 @@ export const CropModal: React.FC<CropModalProps> = ({
       setRotation(0);
       setFlipH(false);
       setZoom(1);
-      // Initialize center crop with 1:1 ratio
-      applyAspectRatio('1:1', img.width, img.height);
+      // Initialize center crop with requested initial aspect
+      applyAspectRatio(initialAspect || '1:1', img.width, img.height);
     };
     img.src = imageSrc;
-  }, [imageSrc, isOpen]);
+  }, [imageSrc, isOpen, initialAspect]);
 
   const applyAspectRatio = (ratioType: AspectPreset, imgW?: number, imgH?: number) => {
     setAspect(ratioType);
@@ -80,6 +83,7 @@ export const CropModal: React.FC<CropModalProps> = ({
     if (ratioType === '1:1') targetRatio = 1;
     else if (ratioType === 'passport') targetRatio = 35 / 45; // 0.777
     else if (ratioType === 'sign') targetRatio = 300 / 80;    // 3.75
+    else if (ratioType === 'nid') targetRatio = 85.6 / 53.98; // 1.5858 (Standard Smart ID Card)
     else if (ratioType === '4:3') targetRatio = 4 / 3;
     else if (ratioType === '16:9') targetRatio = 16 / 9;
     else if (ratioType === 'free') {
@@ -156,19 +160,19 @@ export const CropModal: React.FC<CropModalProps> = ({
       const nextY = Math.min(Math.max(0, start.y + dy), 1 - start.h);
       setCropRect({ ...start, x: nextX, y: nextY });
     } else if (handle === 'se') {
-      let nextW = Math.min(Math.max(0.1, start.w + dx), 1 - start.x);
-      let nextH = Math.min(Math.max(0.1, start.h + dy), 1 - start.y);
+      let nextW = Math.min(Math.max(0.08, start.w + dx), 1 - start.x);
+      let nextH = Math.min(Math.max(0.08, start.h + dy), 1 - start.y);
       setCropRect({ ...start, w: nextW, h: nextH });
     } else if (handle === 'nw') {
-      const nextX = Math.min(Math.max(0, start.x + dx), start.x + start.w - 0.1);
-      const nextY = Math.min(Math.max(0, start.y + dy), start.y + start.h - 0.1);
+      const nextX = Math.min(Math.max(0, start.x + dx), start.x + start.w - 0.08);
+      const nextY = Math.min(Math.max(0, start.y + dy), start.y + start.h - 0.08);
       const nextW = start.x + start.w - nextX;
       const nextH = start.y + start.h - nextY;
       setCropRect({ x: nextX, y: nextY, w: nextW, h: nextH });
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = () => {
     isDraggingRef.current = false;
     dragHandleRef.current = null;
   };
@@ -212,10 +216,10 @@ export const CropModal: React.FC<CropModalProps> = ({
             </div>
             <div>
               <h2 className={`text-base font-bold ${theme === 'gold' ? 'gold-text' : 'text-white'}`}>
-                ছবি কাটিং ও ক্রপ টুল
+                {title}
               </h2>
               <p className="text-[11px] text-slate-400">
-                নির্দিষ্ট রেশিওতে ক্রপ করুন ও সোজা করুন
+                পছন্দের প্রিসেটে ক্রপ বক্স টানুন বা মুক্তভাবে সাইজ করুন
               </p>
             </div>
           </div>
@@ -230,13 +234,26 @@ export const CropModal: React.FC<CropModalProps> = ({
 
         {/* Aspect Ratio Presets Bar */}
         <div className="flex items-center gap-1.5 p-2 px-3 overflow-x-auto border-b border-slate-800 bg-slate-950/40 no-scrollbar">
-          <span className="text-xs font-semibold text-slate-400 mr-1 whitespace-nowrap">রেশিও:</span>
-          
+          <span className="text-xs font-semibold text-slate-400 mr-1 whitespace-nowrap">রেশিও প্রিসেট:</span>
+
           <button
+            type="button"
+            onClick={() => applyAspectRatio('nid')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+              aspect === 'nid'
+                ? 'gold-gradient text-slate-950 shadow-sm'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            💳 NID কার্ড (৮৫.৬×৫৪ মিমি)
+          </button>
+
+          <button
+            type="button"
             onClick={() => applyAspectRatio('1:1')}
-            className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
               aspect === '1:1'
-                ? 'gold-gradient text-slate-950 font-bold'
+                ? 'gold-gradient text-slate-950 shadow-sm'
                 : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
             }`}
           >
@@ -244,30 +261,33 @@ export const CropModal: React.FC<CropModalProps> = ({
           </button>
 
           <button
-            onClick={() => applyAspectRatio('passport')}
-            className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
-              aspect === 'passport'
-                ? 'gold-gradient text-slate-950 font-bold'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            পাসপোর্ট (৪৫×৩৫ মিমি)
-          </button>
-
-          <button
+            type="button"
             onClick={() => applyAspectRatio('sign')}
-            className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
               aspect === 'sign'
-                ? 'gold-gradient text-slate-950 font-bold'
+                ? 'gold-gradient text-slate-950 shadow-sm'
                 : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
             }`}
           >
-            স্বাক্ষর (৩০০×৮০)
+            ✍️ চাকরির স্বাক্ষর (৩০০×৮০)
           </button>
 
           <button
+            type="button"
+            onClick={() => applyAspectRatio('passport')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+              aspect === 'passport'
+                ? 'gold-gradient text-slate-950 shadow-sm'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            👤 পাসপোর্ট (৪৫×৩৫ মিমি)
+          </button>
+
+          <button
+            type="button"
             onClick={() => applyAspectRatio('4:3')}
-            className={`px-2.5 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
               aspect === '4:3'
                 ? 'gold-gradient text-slate-950 font-bold'
                 : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -277,14 +297,15 @@ export const CropModal: React.FC<CropModalProps> = ({
           </button>
 
           <button
+            type="button"
             onClick={() => applyAspectRatio('free')}
-            className={`px-2.5 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
               aspect === 'free'
                 ? 'gold-gradient text-slate-950 font-bold'
                 : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
             }`}
           >
-            ফ্রি ক্রপ (মুক্ত সাইজ)
+            ফ্রি ক্রপ (মুক্ত)
           </button>
         </div>
 
@@ -297,8 +318,8 @@ export const CropModal: React.FC<CropModalProps> = ({
             className="relative max-w-full max-h-full flex items-center justify-center touch-none"
             style={{ transform: `scale(${zoom})`, transition: 'transform 0.15s ease-out' }}
           >
-            {/* Hidden Source Canvas for pixel accurate drawing */}
-            <canvas ref={canvasRef} className="max-w-full max-h-[46vh] object-contain shadow-lg block" />
+            {/* Source Canvas */}
+            <canvas ref={canvasRef} className="max-w-full max-h-[46vh] object-contain shadow-lg block rounded-lg" />
 
             {/* Dark Mask Overlay around crop region */}
             <div
@@ -324,7 +345,7 @@ export const CropModal: React.FC<CropModalProps> = ({
                 boxShadow: '0 0 15px rgba(255, 215, 0, 0.4)',
               }}
             >
-              {/* Rule of Thirds Grid Guidelines */}
+              {/* Guidelines */}
               <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none opacity-40">
                 <div className="border-r border-b border-amber-300" />
                 <div className="border-r border-b border-amber-300" />
@@ -332,19 +353,19 @@ export const CropModal: React.FC<CropModalProps> = ({
                 <div className="border-r border-b border-amber-300" />
                 <div className="border-r border-b border-amber-300" />
                 <div className="border-b border-amber-300" />
-                <div className="border-r border-amber-300" />
-                <div className="border-r border-amber-300" />
+                <div className="border-r border-b border-amber-300" />
+                <div className="border-r border-b border-amber-300" />
                 <div />
               </div>
 
               {/* Corner Handles */}
               <div
                 onPointerDown={(e) => handlePointerDown(e, 'nw')}
-                className="absolute -top-2.5 -left-2.5 w-6 h-6 bg-amber-400 border-2 border-black rounded-full cursor-nwse-resize active:scale-125 transition-transform"
+                className="absolute -top-3 -left-3 w-7 h-7 bg-amber-400 border-2 border-black rounded-full cursor-nwse-resize active:scale-125 transition-transform"
               />
               <div
                 onPointerDown={(e) => handlePointerDown(e, 'se')}
-                className="absolute -bottom-2.5 -right-2.5 w-6 h-6 bg-amber-400 border-2 border-black rounded-full cursor-nwse-resize active:scale-125 transition-transform"
+                className="absolute -bottom-3 -right-3 w-7 h-7 bg-amber-400 border-2 border-black rounded-full cursor-nwse-resize active:scale-125 transition-transform"
               />
 
               {/* Center move indicator label */}
@@ -402,19 +423,25 @@ export const CropModal: React.FC<CropModalProps> = ({
           </div>
         </div>
 
-        {/* Modal Bottom Actions: Auto-download toggle & Finish */}
+        {/* Modal Bottom Actions */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 px-4 bg-slate-900 border-t border-slate-800">
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={autoDownloadOnCut}
-              onChange={(e) => onAutoDownloadChange(e.target.checked)}
-              className="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 bg-slate-800 border-slate-700"
-            />
-            <span className="text-xs sm:text-sm font-medium text-amber-300">
-              কাটিং সম্পন্ন হলে ৫৫ কেবি সাইজে <span className="font-bold underline">অটো গ্যালারিতে সেভ</span> করুন
-            </span>
-          </label>
+          {onAutoDownloadChange ? (
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={autoDownloadOnCut}
+                onChange={(e) => onAutoDownloadChange(e.target.checked)}
+                className="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 bg-slate-800 border-slate-700"
+              />
+              <span className="text-xs sm:text-sm font-medium text-amber-300">
+                কাটিং সম্পন্ন হলে ৫৫ কেবি সাইজে <span className="font-bold underline">অটো গ্যালারিতে সেভ</span> করুন
+              </span>
+            </label>
+          ) : (
+            <div className="text-xs text-slate-400">
+              কাটিং শেষে স্বয়ংক্রিয়ভাবে প্রসেস হবে
+            </div>
+          )}
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button

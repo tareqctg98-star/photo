@@ -21,11 +21,12 @@ import { Header } from './components/Header';
 import { ImageUploader } from './components/ImageUploader';
 import { SingleEditor } from './components/SingleEditor';
 import { BatchProcessor } from './components/BatchProcessor';
+import { NIDScanner } from './components/NIDScanner';
 import { fileToDataUrl, loadImage } from './utils/imageCompressor';
 
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>('gold'); // Gold mode default!
-  const [activeTab, setActiveTab] = useState<'single' | 'batch'>('single');
+  const [activeTab, setActiveTab] = useState<'single' | 'nid' | 'batch'>('single');
   const [singleImage, setSingleImage] = useState<ImageFileItem | null>(null);
   const [batchImages, setBatchImages] = useState<ImageFileItem[]>([]);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
@@ -175,16 +176,22 @@ export default function App() {
                   </p>
                 </div>
 
-                {/* Feature 2 */}
-                <div className={`p-4 sm:p-5 rounded-2xl border transition-all ${
-                  theme === 'gold' ? 'gold-card border-amber-500/25' : 'bg-slate-900/60 border-slate-800'
-                }`}>
-                  <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center mb-3">
+                {/* Feature 2: NID Scanner Highlight */}
+                <div
+                  onClick={() => setActiveTab('nid')}
+                  className={`p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer group hover:border-amber-400 ${
+                    theme === 'gold' ? 'gold-card border-amber-500/35 shadow-lg shadow-amber-500/10' : 'bg-slate-900/60 border-slate-800'
+                  }`}
+                >
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
                     <Crop className="w-5 h-5" />
                   </div>
-                  <h3 className="text-sm font-bold text-white mb-1">কাটিং ও অটো গ্যালারি সেভ</h3>
+                  <h3 className="text-sm font-bold text-white mb-1 group-hover:text-amber-300 flex items-center justify-between">
+                    <span>ক্যাম স্ক্যানার NID কার্ড</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-bold">নতুন</span>
+                  </h3>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    পাসপোর্ট ও ৩০০×৩০০ চাকরির সাইজে ক্রপ করার সাথে সাথে অটোমেটিক ডাউনলোড হয়ে ফোনের গ্যালারিতে সংরক্ষিত হবে।
+                    NID কার্ডের ছবি তুললেই ক্যাম স্ক্যানারের মতো অটো রিসাইজ ও ক্রপ হয়ে এক পৃষ্ঠায় (A4 শিট) ফটোকপি রেডি হয়ে যাবে।
                   </p>
                 </div>
 
@@ -203,6 +210,11 @@ export default function App() {
               </div>
             </div>
           )
+        ) : activeTab === 'nid' ? (
+          <NIDScanner
+            theme={theme}
+            onNotify={showNotification}
+          />
         ) : (
           <BatchProcessor
             initialItems={batchImages}

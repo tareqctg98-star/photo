@@ -78,6 +78,8 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
     sizeBytes: number;
   } | null>(null);
 
+  const [activeAspectPreset, setActiveAspectPreset] = useState<'1:1' | 'passport' | 'sign' | 'free' | 'nid'>('1:1');
+  const [activePresetId, setActivePresetId] = useState<string>('govt-job-photo');
   const [isCropOpen, setIsCropOpen] = useState<boolean>(false);
   const [previewTab, setPreviewTab] = useState<'processed' | 'original'>('processed');
   const [activeSettingsTab, setActiveSettingsTab] = useState<'size' | 'bg' | 'face'>('size');
@@ -130,16 +132,57 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
     };
   }, [currentSrc, settings]);
 
-  // Handle Preset Selection
-  const handleSelectPreset = (preset: PresetItem) => {
-    setSettings((s) => ({
-      ...s,
-      width: preset.width,
-      height: preset.height,
-      targetKb: preset.targetKb,
-      keepAspectRatio: false,
-    }));
-    onNotify(`প্রিসেট প্রয়োগ করা হয়েছে: ${preset.nameBangla}`);
+  // Handle Preset Selection with instant smart center-crop
+  const handleSelectPreset = async (preset: PresetItem) => {
+    setActivePresetId(preset.id);
+    try {
+      // Perform intelligent center-crop to preset aspect ratio
+      const img = await loadImage(imageItem.dataUrl);
+      const targetRatio = preset.width / preset.height;
+      const imgRatio = img.width / img.height;
+
+      let cropW = img.width;
+      let cropH = img.height;
+      let cropX = 0;
+      let cropY = 0;
+
+      if (imgRatio > targetRatio) {
+        cropW = Math.round(img.height * targetRatio);
+        cropX = Math.round((img.width - cropW) / 2);
+      } else {
+        cropH = Math.round(img.width / targetRatio);
+        cropY = Math.round((img.height - cropH) / 2);
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = cropW;
+      canvas.height = cropH;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+        const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+        setCurrentSrc(croppedDataUrl);
+      }
+
+      let aspectP: '1:1' | 'passport' | 'sign' | 'free' | 'nid' = '1:1';
+      if (preset.id === 'govt-job-photo' || preset.id === 'profile') aspectP = '1:1';
+      else if (preset.id === 'govt-job-sign') aspectP = 'sign';
+      else if (preset.id === 'passport' || preset.id === 'stamp') aspectP = 'passport';
+      else if (preset.id === 'nid') aspectP = 'nid';
+      setActiveAspectPreset(aspectP);
+
+      const newSettings: ResizeSettings = {
+        ...settings,
+        width: preset.width,
+        height: preset.height,
+        targetKb: preset.targetKb,
+        keepAspectRatio: false,
+      };
+      setSettings(newSettings);
+      onNotify(`✓ প্রিসেট সক্রিয়: ${preset.nameBangla} (${preset.width}×${preset.height} px)`, 'success');
+    } catch (err) {
+      console.error('Preset crop error:', err);
+    }
   };
 
   // Dimension Handlers
@@ -750,6 +793,8 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
         onAutoDownloadChange={(val) => setSettings({ ...settings, autoDownloadOnCut: val })}
         onClose={() => setIsCropOpen(false)}
         onCropComplete={handleCropComplete}
+        initialAspect={activeAspectPreset}
+        title={`ছবি কাটিং ও ক্রপ টুল (${settings.width}×${settings.height} px)`}
       />
     </div>
   );

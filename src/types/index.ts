@@ -53,3 +53,25 @@ export interface PresetItem {
   iconName?: string;
   tag?: string;
 }
+
+export type NIDFilterMode = 'magic' | 'bw' | 'grayscale' | 'sharp' | 'original';
+export type NIDLayoutMode = 'vertical_center' | 'vertical_top' | 'side_by_side' | 'compact';
+export type NIDPageFormat = 'a4' | 'card_only';
+export type NIDCaptureMode = 'dual_separate' | 'single_photo' | 'front_only';
+
+export interface NIDScanState {
+  frontImage: string | null;
+  backImage: string | null;
+  singlePhoto: string | null;
+  captureMode: NIDCaptureMode;
+  filter: NIDFilterMode;
+  layout: NIDLayoutMode;
+  pageFormat: NIDPageFormat;
+  cardScale: number; // 1.0, 1.25, 1.4
+  cardSpacing: number; // in px
+  showBorder: boolean;
+  showSignatureBox: boolean;
+  includeWatermark: boolean;
+  watermarkText: string;
+  targetKb: number;
+}

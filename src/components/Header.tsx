@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Layers, Sliders, WifiOff, Sun, Moon } from 'lucide-react';
+import { Sparkles, Layers, Sliders, WifiOff, Sun, Moon, CreditCard } from 'lucide-react';
 import type { ThemeMode } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -7,8 +7,8 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 interface HeaderProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
-  activeTab: 'single' | 'batch';
-  onSelectTab: (tab: 'single' | 'batch') => void;
+  activeTab: 'single' | 'nid' | 'batch';
+  onSelectTab: (tab: 'single' | 'nid' | 'batch') => void;
   batchCount?: number;
 }
 
@@ -63,14 +63,14 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-none mt-0.5 hidden xs:block">
-                ছবি রিসাইজ, রেজোলিউশন নিয়ন্ত্রণ ও ব্যাকগ্রাউন্ড কাটিং
+                ছবি রিসাইজ, রেজোলিউশন নিয়ন্ত্রণ ও NID স্ক্যানার
               </p>
             </div>
           </div>
 
           {/* Action Controls & Navigation */}
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            {/* Mode Selector Tabs (Single / Batch) */}
+            {/* Mode Selector Tabs (Single / NID / Batch) */}
             <div className={`flex p-0.5 rounded-xl border ${
               theme === 'gold'
                 ? 'bg-amber-950/40 border-amber-500/30'
@@ -88,7 +88,25 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <Sliders className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">একক ছবি</span>
-                <span className="sm:hidden">একক</span>
+                <span className="sm:hidden">ছবি</span>
+              </button>
+
+              <button
+                onClick={() => onSelectTab('nid')}
+                className={`relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  activeTab === 'nid'
+                    ? theme === 'gold'
+                      ? 'gold-gradient text-slate-950 shadow-sm'
+                      : 'bg-amber-500 text-slate-950 shadow-sm'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <CreditCard className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden sm:inline">NID স্ক্যানার</span>
+                <span className="sm:hidden">NID</span>
+                <span className="hidden lg:inline-block text-[9px] px-1 bg-amber-500/30 text-amber-300 rounded font-bold">
+                  ক্যাম
+                </span>
               </button>
 
               <button
