@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@layer utilities {
+  /* Gold gradients and glows */
+  .gold-gradient {
+    background: linear-gradient(135deg, #FFE082 0%, #FFD700 50%, #B8860B 100%);
+  }
+
+  .gold-text {
+    background: linear-gradient(135deg, #FFE57F 0%, #FFD700 40%, #FFA000 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .gold-border {
+    border-color: rgba(255, 215, 0, 0.35);
+  }
+
+  .gold-glow {
+    box-shadow: 0 0 25px rgba(255, 215, 0, 0.2);
+  }
+
+  .gold-glow-sm {
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.15);
+  }
+
+  .gold-card {
+    background: linear-gradient(180deg, rgba(30, 26, 20, 0.95) 0%, rgba(18, 15, 12, 0.98) 100%);
+    border: 1px solid rgba(255, 215, 0, 0.25);
+  }
+}
+
+/* Custom scrollbar for mobile */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.6);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(217, 119, 6, 0.5);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.8);
+}

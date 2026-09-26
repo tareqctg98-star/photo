@@ -1,0 +1,6 @@
+{
+  "name": "ফটো রিসাইজার",
+  "description": "৫৫ কেবি সাইজ লিমিট সহ ছবি রিসাইজ, রেজোলিউশন নিয়ন্ত্রণ, ক্রপিং, গোল্ড মোড ও ব্যাকগ্রাউন্ড রিমুভার",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

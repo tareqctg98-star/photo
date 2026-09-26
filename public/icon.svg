@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE082" />
+      <stop offset="30%" stop-color="#FFD700" />
+      <stop offset="70%" stop-color="#FFA000" />
+      <stop offset="100%" stop-color="#FF8F00" />
+    </linearGradient>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1A1815" />
+      <stop offset="50%" stop-color="#12100E" />
+      <stop offset="100%" stop-color="#080706" />
+    </linearGradient>
+    <filter id="gold-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Background with subtle gold border -->
+  <rect width="512" height="512" rx="110" fill="url(#bg-grad)" />
+  <rect width="496" height="496" x="8" y="8" rx="102" fill="none" stroke="url(#gold-grad)" stroke-width="4" stroke-opacity="0.4" />
+
+  <!-- Outer Crop Marks (Golden) -->
+  <g stroke="url(#gold-grad)" stroke-width="12" stroke-linecap="round" fill="none" filter="url(#gold-glow)">
+    <!-- Top-Left -->
+    <path d="M 100 160 L 100 120 Q 100 100 120 100 L 160 100" />
+    <!-- Top-Right -->
+    <path d="M 352 100 L 392 100 Q 412 100 412 120 L 412 160" />
+    <!-- Bottom-Left -->
+    <path d="M 100 352 L 100 392 Q 100 412 120 412 L 160 412" />
+    <!-- Bottom-Right -->
+    <path d="M 352 412 L 392 412 Q 412 412 412 392 L 412 352" />
+  </g>
+
+  <!-- Central Camera / Photo Frame Body -->
+  <rect x="140" y="140" width="232" height="232" rx="36" fill="#1C1814" stroke="url(#gold-grad)" stroke-width="8" />
+
+  <!-- Mountain / Sun landscape icon inside frame representing photo -->
+  <circle cx="205" cy="205" r="22" fill="url(#gold-grad)" />
+  <path d="M 152 320 L 220 238 Q 228 228 238 238 L 275 285 L 302 255 Q 312 245 320 255 L 360 310 Q 365 318 358 322 L 158 322 Q 150 322 152 320 Z" fill="url(#gold-grad)" opacity="0.9" />
+
+  <!-- Badge for 55 KB -->
+  <g transform="translate(315, 315)">
+    <rect x="-10" y="-10" width="115" height="46" rx="23" fill="#000000" stroke="url(#gold-grad)" stroke-width="4" />
+    <text x="47" y="22" font-family="sans-serif" font-weight="900" font-size="22" fill="#FFD700" text-anchor="middle">55 KB</text>
+  </g>
+</svg>
