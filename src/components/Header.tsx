@@ -62,8 +62,10 @@ export const Header: React.FC<HeaderProps> = ({
                   <Sparkles className="w-2.5 h-2.5" /> সর্বোচ্চ ৫৫ কেবি
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 leading-none mt-0.5 hidden xs:block">
-                ছবি রিসাইজ, রেজোলিউশন নিয়ন্ত্রণ ও NID স্ক্যানার
+              <p className="text-[11px] text-slate-400 leading-none mt-0.5 hidden xs:flex items-center gap-1.5">
+                <span>ছবি রিসাইজ ও NID স্ক্যানার</span>
+                <span>•</span>
+                <span className="text-amber-400/90 font-medium">ডিজাইনার MD Tareq</span>
               </p>
             </div>
           </div>

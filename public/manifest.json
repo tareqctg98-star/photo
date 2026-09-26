@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "ফটো রিসাইজার",
+  "short_name": "ফটো রিসাইজ",
+  "description": "৫৫ কেবি সাইজ লিমিট সহ ছবি রিসাইজ, রেজোলিউশন নিয়ন্ত্রণ, ক্রপিং ও ব্যাকগ্রাউন্ড রিমুভার",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0907",
+  "theme_color": "#d97706",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
