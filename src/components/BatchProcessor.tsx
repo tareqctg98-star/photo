@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import {
   Layers,
   Download,
@@ -24,17 +24,24 @@ import {
 import { PHOTO_PRESETS } from '../utils/presets';
 import { ImageUploader } from './ImageUploader';
 
+export interface BatchProcessorHandle {
+  download: () => Promise<boolean>;
+  clear: () => boolean;
+}
+
 interface BatchProcessorProps {
   initialItems?: ImageFileItem[];
   theme: ThemeMode;
   onNotify: (msg: string, type?: 'success' | 'info') => void;
+  onStateChange?: (state: { count: number; doneCount: number }) => void;
 }
 
-export const BatchProcessor: React.FC<BatchProcessorProps> = ({
+export const BatchProcessor = forwardRef<BatchProcessorHandle, BatchProcessorProps>(({
   initialItems = [],
   theme,
   onNotify,
-}) => {
+  onStateChange,
+}, ref) => {
   const [items, setItems] = useState<ImageFileItem[]>(initialItems);
   const [targetKb, setTargetKb] = useState<number>(55);
   const [selectedPreset, setSelectedPreset] = useState<string>('govt-job-photo');
@@ -139,7 +146,7 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
     const doneItems = items.filter((x) => x.status === 'done' && x.processedBlob);
     if (doneItems.length === 0) {
       onNotify('ডাউনলোড করার মতো কোনো প্রসেস করা ছবি নেই। প্রথমে রূপান্তর করুন।');
-      return;
+      return false;
     }
 
     const zip = new JSZip();
@@ -154,6 +161,7 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
     const content = await zip.generateAsync({ type: 'blob' });
     downloadBlob(content, `photo-resizer-55kb-batch-${Date.now()}.zip`);
     onNotify('সব ছবি একসাথে জিপ (ZIP) ফাইলে ডাউনলোড শুরু হয়েছে!', 'success');
+    return true;
   };
 
   // Remove single item
@@ -162,6 +170,19 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
   };
 
   const doneCount = items.filter((x) => x.status === 'done').length;
+
+  useEffect(() => {
+    onStateChange?.({ count: items.length, doneCount });
+  }, [items.length, doneCount, onStateChange]);
+
+  useImperativeHandle(ref, () => ({
+    download: downloadAllZip,
+    clear: () => {
+      const hadItems = items.length > 0;
+      setItems([]);
+      return hadItems;
+    },
+  }));
 
   return (
     <div className="w-full space-y-6 animate-in fade-in duration-300">
@@ -417,4 +438,6 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
       )}
     </div>
   );
-};
+});
+
+BatchProcessor.displayName = 'BatchProcessor';

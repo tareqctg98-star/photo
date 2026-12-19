@@ -3,17 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import {
   CheckCircle2,
 } from 'lucide-react';
 import type { ImageFileItem, ThemeMode } from './types';
 import { Header } from './components/Header';
 import { ImageUploader } from './components/ImageUploader';
-import { SingleEditor } from './components/SingleEditor';
-import { BatchProcessor } from './components/BatchProcessor';
-import { NIDScanner } from './components/NIDScanner';
+import { SingleEditor, type SingleEditorHandle } from './components/SingleEditor';
+import { BatchProcessor, type BatchProcessorHandle } from './components/BatchProcessor';
+import { NIDScanner, type NIDScannerHandle } from './components/NIDScanner';
 import { PWAInstallBanner } from './components/PWAInstallBanner';
+import { QuickMenuBar } from './components/QuickMenuBar';
 import { fileToDataUrl, loadImage } from './utils/imageCompressor';
 
 export default function App() {
@@ -22,6 +23,27 @@ export default function App() {
   const [singleImage, setSingleImage] = useState<ImageFileItem | null>(null);
   const [batchImages, setBatchImages] = useState<ImageFileItem[]>([]);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
+  const [nidState, setNidState] = useState<{ hasImages: boolean; hasOutput: boolean }>({
+    hasImages: false,
+    hasOutput: false,
+  });
+  const [batchState, setBatchState] = useState<{ count: number; doneCount: number }>({
+    count: 0,
+    doneCount: 0,
+  });
+
+  const singleEditorRef = useRef<SingleEditorHandle>(null);
+  const nidScannerRef = useRef<NIDScannerHandle>(null);
+  const batchProcessorRef = useRef<BatchProcessorHandle>(null);
+  const newFileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleNidStateChange = useCallback((state: { hasImages: boolean; hasOutput: boolean }) => {
+    setNidState(state);
+  }, []);
+
+  const handleBatchStateChange = useCallback((state: { count: number; doneCount: number }) => {
+    setBatchState(state);
+  }, []);
 
   // Notify toast
   const showNotification = (message: string, type: 'success' | 'info' = 'info') => {
@@ -85,12 +107,102 @@ export default function App() {
     showNotification(`${files.length}টি ছবি ব্যাচ মোডে সফলভাবে যুক্ত হয়েছে!`);
   };
 
+  // Quick Menu handlers
+  const handleMenuNew = () => {
+    setActiveTab('single');
+    setSingleImage(null);
+    newFileInputRef.current?.click();
+  };
+
+  const handleMenuSizeCustom = () => {
+    setActiveTab('single');
+    if (singleImage) {
+      setTimeout(() => {
+        singleEditorRef.current?.openSizeCustom();
+      }, 60);
+      showNotification('কাস্টম সাইজ ও KB সেটিংস ওপেন করা হয়েছে');
+    } else {
+      showNotification('কাস্টম সাইজ করতে প্রথমে একটি ছবি নির্বাচন করুন');
+    }
+  };
+
+  const handleMenuNidResize = () => {
+    setActiveTab('nid');
+  };
+
+  const handleMenuDownload = async () => {
+    if (activeTab === 'single') {
+      if (!singleImage || !singleEditorRef.current?.download()) {
+        showNotification('ডাউনলোড করতে প্রথমে একটি ছবি আপলোড করুন');
+      }
+    } else if (activeTab === 'nid') {
+      if (!nidScannerRef.current?.download()) {
+        showNotification('ডাউনলোড করতে প্রথমে NID কার্ডের ছবি যুক্ত করুন');
+      }
+    } else {
+      if (!batchProcessorRef.current) return;
+      await batchProcessorRef.current.download();
+    }
+  };
+
+  const handleMenuClear = () => {
+    if (activeTab === 'single') {
+      if (singleImage) {
+        setSingleImage(null);
+        showNotification('সবকিছু পরিষ্কার করা হয়েছে');
+      } else {
+        showNotification('পরিষ্কার করার মতো কোনো ছবি নেই');
+      }
+    } else if (activeTab === 'nid') {
+      if (nidScannerRef.current?.clear()) {
+        showNotification('NID স্ক্যানার পরিষ্কার করা হয়েছে');
+      } else {
+        showNotification('পরিষ্কার করার মতো কোনো NID ছবি নেই');
+      }
+    } else {
+      if (batchProcessorRef.current?.clear()) {
+        setBatchImages([]);
+        showNotification('ব্যাচ তালিকা পরিষ্কার করা হয়েছে');
+      } else {
+        showNotification('পরিষ্কার করার মতো কোনো ছবি নেই');
+      }
+    }
+  };
+
+  const canDownload =
+    activeTab === 'single'
+      ? Boolean(singleImage)
+      : activeTab === 'nid'
+      ? nidState.hasOutput
+      : batchState.doneCount > 0;
+
+  const canClear =
+    activeTab === 'single'
+      ? Boolean(singleImage)
+      : activeTab === 'nid'
+      ? nidState.hasImages
+      : batchState.count > 0;
+
   return (
     <div className={`min-h-screen transition-colors duration-300 ${
       theme === 'gold'
         ? 'bg-[#0B0907] text-slate-100'
         : 'bg-slate-950 text-slate-100'
     }`}>
+      {/* Hidden input for Quick Menu "নিউ" */}
+      <input
+        ref={newFileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            handleSingleImageSelected(Array.from(e.target.files));
+            e.target.value = '';
+          }
+        }}
+      />
+
       {/* Toast Notification */}
       {toast && (
         <div className="fixed top-18 right-4 z-50 animate-in fade-in slide-in-from-top-4 duration-300">
@@ -111,7 +223,20 @@ export default function App() {
         onToggleTheme={toggleTheme}
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        batchCount={batchImages.length}
+        batchCount={batchState.count || batchImages.length}
+      />
+
+      {/* Quick Action Menu Bar: নিউ, Size Custom, NID Resize, Download, Clear */}
+      <QuickMenuBar
+        theme={theme}
+        activeTab={activeTab}
+        onNew={handleMenuNew}
+        onSizeCustom={handleMenuSizeCustom}
+        onNidResize={handleMenuNidResize}
+        onDownload={handleMenuDownload}
+        onClear={handleMenuClear}
+        canDownload={canDownload}
+        canClear={canClear}
       />
 
       {/* Mobile Sticky Install Prompt Banner */}
@@ -122,6 +247,7 @@ export default function App() {
         {activeTab === 'single' ? (
           singleImage ? (
             <SingleEditor
+              ref={singleEditorRef}
               imageItem={singleImage}
               theme={theme}
               onClear={() => setSingleImage(null)}
@@ -141,14 +267,18 @@ export default function App() {
           )
         ) : activeTab === 'nid' ? (
           <NIDScanner
+            ref={nidScannerRef}
             theme={theme}
             onNotify={showNotification}
+            onStateChange={handleNidStateChange}
           />
         ) : (
           <BatchProcessor
+            ref={batchProcessorRef}
             initialItems={batchImages}
             theme={theme}
             onNotify={showNotification}
+            onStateChange={handleBatchStateChange}
           />
         )}
       </main>

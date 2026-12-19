@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import {
   Crop as CropIcon,
   Download,
@@ -29,6 +29,11 @@ import {
 import { PresetsBar } from './PresetsBar';
 import { CropModal } from './CropModal';
 
+export interface SingleEditorHandle {
+  download: () => boolean;
+  openSizeCustom: () => void;
+}
+
 interface SingleEditorProps {
   imageItem: ImageFileItem;
   theme: ThemeMode;
@@ -36,12 +41,12 @@ interface SingleEditorProps {
   onNotify: (msg: string, type?: 'success' | 'info') => void;
 }
 
-export const SingleEditor: React.FC<SingleEditorProps> = ({
+export const SingleEditor = forwardRef<SingleEditorHandle, SingleEditorProps>(({
   imageItem,
   theme,
   onClear,
   onNotify,
-}) => {
+}, ref) => {
   // Working image source (original or cropped)
   const [currentSrc, setCurrentSrc] = useState<string>(imageItem.dataUrl);
 
@@ -86,6 +91,7 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
 
   // Debounce ref for live slider processing
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const settingsPanelRef = useRef<HTMLDivElement>(null);
 
   // Initial setup: automatically choose 300x300 or aspect-proportional dimensions
   useEffect(() => {
@@ -238,12 +244,21 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
 
   // Download Action
   const handleDownload = () => {
-    if (!processedResult) return;
+    if (!processedResult) return false;
     const ext = settings.removeBg && settings.bgType === 'transparent' ? 'webp' : 'jpg';
     const filename = `${imageItem.name.replace(/\.[^/.]+$/, '')}-resized-55kb.${ext}`;
     downloadBlob(processedResult.blob, filename);
     onNotify('ছবিটি সফলভাবে ডাউনলোড হয়েছে!', 'success');
+    return true;
   };
+
+  useImperativeHandle(ref, () => ({
+    download: handleDownload,
+    openSizeCustom: () => {
+      setActiveSettingsTab('size');
+      settingsPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+  }));
 
   const isWithinLimit = (processedResult?.sizeBytes || 0) <= settings.targetKb * 1024;
 
@@ -398,7 +413,7 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
         </div>
 
         {/* Right Column: Customization Controls (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
+        <div ref={settingsPanelRef} className="lg:col-span-5 space-y-4 scroll-mt-36">
           <div className={`p-4 sm:p-5 rounded-3xl border shadow-xl ${
             theme === 'gold' ? 'gold-card border-amber-500/30' : 'bg-slate-900 border-slate-800'
           }`}>
@@ -798,4 +813,6 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
       />
     </div>
   );
-};
+});
+
+SingleEditor.displayName = 'SingleEditor';

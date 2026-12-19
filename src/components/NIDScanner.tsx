@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import {
   CreditCard,
   Camera,
@@ -32,12 +32,18 @@ import {
 import { CamScannerCornerCrop } from './CamScannerCornerCrop';
 import { CropModal, type AspectPreset } from './CropModal';
 
+export interface NIDScannerHandle {
+  download: () => boolean;
+  clear: () => boolean;
+}
+
 interface NIDScannerProps {
   theme: ThemeMode;
   onNotify: (msg: string, type?: 'success' | 'info') => void;
+  onStateChange?: (state: { hasImages: boolean; hasOutput: boolean }) => void;
 }
 
-export const NIDScanner: React.FC<NIDScannerProps> = ({ theme, onNotify }) => {
+export const NIDScanner = forwardRef<NIDScannerHandle, NIDScannerProps>(({ theme, onNotify, onStateChange }, ref) => {
   // Capture Mode
   const [captureMode, setCaptureMode] = useState<NIDCaptureMode>('dual_separate');
 
@@ -256,13 +262,43 @@ export const NIDScanner: React.FC<NIDScannerProps> = ({ theme, onNotify }) => {
     targetKb,
   ]);
 
+  // Report readiness state to parent menu bar
+  useEffect(() => {
+    onStateChange?.({
+      hasImages: Boolean(frontDataUrl || backDataUrl || singlePhotoDataUrl),
+      hasOutput: Boolean(singlePageBlob),
+    });
+  }, [frontDataUrl, backDataUrl, singlePhotoDataUrl, singlePageBlob, onStateChange]);
+
   // Download Action
   const handleDownload = () => {
-    if (!singlePageBlob) return;
+    if (!singlePageBlob) return false;
     const filename = `NID-Photocopy-SinglePage-${strict55Kb ? '55kb' : 'HD'}-${Date.now()}.jpg`;
     downloadBlob(singlePageBlob, filename);
     onNotify('এক পৃষ্ঠায় এনআইডি কার্ড সফলভাবে ডাউনলোড হয়েছে!', 'success');
+    return true;
   };
+
+  // Clear Action
+  const handleClearAll = () => {
+    const hadAny = Boolean(frontDataUrl || backDataUrl || singlePhotoDataUrl || singlePageBlob);
+    setFrontDataUrl(null);
+    setBackDataUrl(null);
+    setSinglePhotoDataUrl(null);
+    setSinglePageBlob(null);
+    setSinglePagePreview(null);
+    setSinglePageSize(0);
+    setRectCropTarget(null);
+    setRectCropRawSrc(null);
+    setPerspectiveCropTarget(null);
+    setPerspectiveRawSrc(null);
+    return hadAny;
+  };
+
+  useImperativeHandle(ref, () => ({
+    download: handleDownload,
+    clear: handleClearAll,
+  }));
 
   // Print Action
   const handlePrint = () => {
@@ -1154,4 +1190,6 @@ export const NIDScanner: React.FC<NIDScannerProps> = ({ theme, onNotify }) => {
       )}
     </div>
   );
-};
+});
+
+NIDScanner.displayName = 'NIDScanner';
